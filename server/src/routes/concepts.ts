@@ -200,12 +200,13 @@ export function conceptRoutes(ctx: AppContext): Router {
   // ----- Decomposition (Prompt Bridge paste) -----
 
   r.post('/:id/decomposition', async (req, res) => {
-    const body = parseBody(z.object({ raw: z.unknown() }), req.body);
+    const body = parseBody(z.object({ raw: z.unknown(), verification: verification.optional() }), req.body);
     const v = validateOutput('decomposition', body.raw);
     if (!v.ok) throw new HttpError(422, 'The pasted decomposition does not match the schema.', { errors: v.errors });
     const out = await mutate(ctx, userIdOf(req), (ws, now) => {
       const c = findConcept(ws, param(req, 'id'));
       const next = importDecomposition(c, v.data, ws.concepts, now);
+      if (body.verification && next.knowledgeMap) next.knowledgeMap = { ...next.knowledgeMap, verification: body.verification };
       return { delta: { concepts: [next] } };
     });
     const map = out.delta.concepts?.[0]?.knowledgeMap;

@@ -62,7 +62,16 @@ export function CalibrationChart({ points, names }: { points: CalibrationPoint[]
           </text>
         </g>
         <line x1={x(1)} y1={y(0)} x2={x(5)} y2={y(1)} stroke="var(--ink-2)" strokeWidth={1.5} strokeDasharray="6 4" />
-        <text className="lbl" x={x(4.9)} y={y(1) + 14} textAnchor="end">
+        {/* Label sits on the lower-left of the diagonal, where points are least likely to land. */}
+        <text
+          className="lbl"
+          x={x(1.35)}
+          y={y(0.0875) - 6}
+          transform={`rotate(${(Math.atan2(y(1) - y(0), x(5) - x(1)) * 180) / Math.PI} ${x(1.35)} ${y(0.0875) - 6})`}
+          paintOrder="stroke"
+          stroke="var(--sheet)"
+          strokeWidth={3}
+        >
           perfect calibration
         </text>
         <text className="lbl" x={x(4.9)} y={y(0.06)} textAnchor="end">

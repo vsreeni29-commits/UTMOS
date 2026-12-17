@@ -66,8 +66,8 @@ export function hookRoutes(ctx: AppContext): Router {
         const fields =
           p.fields ??
           (p.type === 'session-log'
-            ? { date: now.toISOString().slice(0, 10), done: p.text ?? '', notes: p.title ?? 'Logged via webhook' }
-            : { topic: p.title ?? 'Webhook note', summary: p.text ?? '' });
+            ? { did: [p.title, p.text].filter(Boolean).join('\n\n') || 'Logged via automation webhook', surprised: '', stuck: '', next: '' }
+            : { topic: p.title ?? 'Webhook note', source: 'Automation webhook', summary: p.text ?? '', questions: '', unverified: '' });
         const j: JournalEntry = { id: uid('jn'), template: p.type === 'session-log' ? 'session-log' : 'technical-note', conceptId, fields, date: now.toISOString() };
         await saveDelta(tx, userId, { journal: [j] });
         ev.status = 'journaled';

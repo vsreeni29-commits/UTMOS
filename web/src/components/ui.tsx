@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from 'react';
+import { Fragment, useState, type ReactNode } from 'react';
 import { LEVELS, type Level } from '@utmos/shared';
 import { ApiError } from '../api';
 
@@ -170,4 +170,40 @@ export function Icon({ name }: { name: keyof typeof ICONS }) {
       <path d={ICONS[name]} />
     </svg>
   );
+}
+
+/**
+ * Renders the small amount of Markdown that card and exercise text uses: ```fenced``` blocks,
+ * `inline code` and line breaks. Everything else stays plain text; nothing is parsed as HTML.
+ */
+export function RichText({ text, className }: { text: string; className?: string }) {
+  const blocks = text.split(/```[\w+#.-]*\n?([\s\S]*?)```/g);
+  return (
+    <div className={className ? `rich ${className}` : 'rich'}>
+      {blocks.map((part, i) =>
+        i % 2 === 1 ? (
+          <pre key={i} className="code-block">
+            <code>{part.replace(/\n$/, '')}</code>
+          </pre>
+        ) : part.trim() ? (
+          <p key={i}>
+            {part
+              .replace(/^\n+|\n+$/g, '')
+              .split('\n')
+              .map((line, j, lines) => (
+                <Fragment key={j}>
+                  {line.split(/`([^`\n]+)`/g).map((seg, k) => (k % 2 === 1 ? <code key={k}>{seg}</code> : seg))}
+                  {j < lines.length - 1 && <br />}
+                </Fragment>
+              ))}
+          </p>
+        ) : null,
+      )}
+    </div>
+  );
+}
+
+/** Inline-only variant for list items and labels: `code` spans, no blocks. */
+export function InlineCode({ text }: { text: string }) {
+  return <>{text.split(/`([^`\n]+)`/g).map((seg, k) => (k % 2 === 1 ? <code key={k}>{seg}</code> : seg))}</>;
 }

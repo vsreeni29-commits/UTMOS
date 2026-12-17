@@ -15,7 +15,7 @@ import {
 } from '@utmos/shared';
 import { api } from '../api';
 import { useAction, useStore } from '../store';
-import { ErrorBox, Segmented } from '../components/ui';
+import { ErrorBox, Segmented, RichText } from '../components/ui';
 import { Mermaid, isMermaid } from '../components/Mermaid';
 import { DrawPad } from '../components/DrawPad';
 
@@ -214,7 +214,7 @@ function ReviewCard({ card, conceptName, onRated }: { card: Card; conceptName: s
             {card.fsrs.state === 'new' && <span className="chip info">New</span>}
           </span>
         </div>
-        <div className="flash-front">{card.front}</div>
+        <RichText className="flash-front" text={card.front} />
 
         {card.type === 'diagram' && !revealed && (
           <div className="stack">
@@ -267,7 +267,7 @@ function ReviewCard({ card, conceptName, onRated }: { card: Card; conceptName: s
                 </div>
                 <div className="stack">
                   <div className="small muted">Reference</div>
-                  {backIsDiagram ? <Mermaid code={card.back} label="Reference diagram" /> : <div>{card.back}</div>}
+                  {backIsDiagram ? <Mermaid code={card.back} label="Reference diagram" /> : <RichText text={card.back} />}
                 </div>
               </div>
             ) : (
@@ -279,7 +279,7 @@ function ReviewCard({ card, conceptName, onRated }: { card: Card; conceptName: s
                   </div>
                 )}
                 <div className="small muted">Answer</div>
-                {backIsDiagram ? <Mermaid code={card.back} label="Answer diagram" /> : <div>{card.back}</div>}
+                {backIsDiagram ? <Mermaid code={card.back} label="Answer diagram" /> : <RichText text={card.back} />}
               </>
             )}
           </div>

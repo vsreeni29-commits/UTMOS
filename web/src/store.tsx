@@ -21,7 +21,7 @@ interface Store {
   replace: (ws: Workspace) => void;
   reload: () => Promise<void>;
   /** Run a mutation: applies its delta, optionally toasts, rethrows errors for inline display. */
-  act: <T extends { delta?: Delta }>(p: Promise<T>, success?: string) => Promise<T>;
+  act: <T,>(p: Promise<T>, success?: string) => Promise<T>;
   toast: (msg: string, kind?: ToastKind) => void;
 }
 
@@ -101,9 +101,10 @@ export function WorkspaceProvider({ initial, ai, children }: { initial: Workspac
     setWs(r.workspace);
   }, []);
   const act = useCallback(
-    async <T extends { delta?: Delta }>(p: Promise<T>, success?: string) => {
+    async <T,>(p: Promise<T>, success?: string) => {
       const r = await p;
-      if (r.delta) apply(r.delta);
+      const d = (r as { delta?: Delta } | null)?.delta;
+      if (d) apply(d);
       if (success) toast(success);
       return r;
     },
