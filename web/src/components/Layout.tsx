@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { NavLink, useLocation } from 'react-router-dom';
 import { dueTasks, todaysQueue } from '@utmos/shared';
 import { api } from '../api';
+import { BROWSER_ONLY } from '../mode';
 import { useStore } from '../store';
 import { Icon } from './ui';
 
@@ -87,12 +88,18 @@ export function Layout({ email, children }: { email: string; children: ReactNode
               </span>
             </div>
           )}
-          <div className="tiny" style={{ overflowWrap: 'anywhere' }}>
-            {email}
-          </div>
-          <button type="button" className="btn quiet small" onClick={logout}>
-            Sign out
-          </button>
+          {BROWSER_ONLY ? (
+            <div className="tiny muted">Saved in this browser only</div>
+          ) : (
+            <>
+              <div className="tiny" style={{ overflowWrap: 'anywhere' }}>
+                {email}
+              </div>
+              <button type="button" className="btn quiet small" onClick={logout}>
+                Sign out
+              </button>
+            </>
+          )}
         </div>
       </nav>
       <main id="main" className="main" tabIndex={-1}>

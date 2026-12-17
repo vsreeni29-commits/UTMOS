@@ -1,6 +1,7 @@
 import { useRef, useState, type ReactNode } from 'react';
 import { MODE_INFO, type Settings, type SessionMode, type Workspace } from '@utmos/shared';
 import { ApiError, api, download } from '../api';
+import { BROWSER_ONLY } from '../mode';
 import { useAction, useStore } from '../store';
 import { ConfirmButton, CopyButton, ErrorBox, Field, Segmented, fmtDate } from '../components/ui';
 
@@ -127,7 +128,7 @@ export function SettingsScreen() {
       </Section>
 
       <DataSection />
-      <WebhookSection />
+      {BROWSER_ONLY ? <BrowserOnlyAutomation /> : <WebhookSection />}
     </div>
   );
 }
@@ -176,6 +177,11 @@ function DataSection() {
     <Section title="Your data">
       <div className="stack">
         <h3>Backup</h3>
+        {BROWSER_ONLY && (
+          <p className="small">
+            Your notebook is stored only in this browser on this device. Clearing this site’s data in the browser deletes it, so export a copy now and then. Importing that file in another browser moves your notebook there.
+          </p>
+        )}
         <p className="small muted">The JSON export holds everything: concepts, evidence, cards, reviews, sessions, journal and settings. Importing it replaces the current workspace exactly.</p>
         <div className="row">
           <button type="button" className="btn primary" onClick={() => download('/export')}>
@@ -246,6 +252,16 @@ function DataSection() {
         </div>
         <ErrorBox error={reset.error} />
       </div>
+    </Section>
+  );
+}
+
+function BrowserOnlyAutomation() {
+  return (
+    <Section title="Automation webhook">
+      <p className="small muted measure">
+        The webhook for n8n, Make or Zapier needs the server version of UTMOS, because a browser cannot receive requests from other services. The calendar and Anki exports above work here.
+      </p>
     </Section>
   );
 }

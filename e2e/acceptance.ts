@@ -9,6 +9,11 @@
  *   npm run build && npm start          # in one terminal
  *   npm run e2e                         # in another; UTMOS_URL defaults to http://127.0.0.1:8787
  *
+ * The browser-only build (GitHub Pages) is checked the same way, reading the workspace from
+ * the browser's IndexedDB instead of the API:
+ *   npm run build:pages && npm run serve:pages      # serves web/dist-pages at /UTMOS/ like Pages
+ *   UTMOS_BROWSER_ONLY=1 UTMOS_URL=http://127.0.0.1:4173/UTMOS npm run e2e
+ *
  * Needs Playwright with Chromium (npm i -D playwright && npx playwright install chromium).
  * Uses one account (two sign-ins), resetting it to the demo between criteria, so it stays
  * within the sign-in rate limit. Screenshots land in e2e/screenshots/.
@@ -30,6 +35,8 @@ import {
 } from '@utmos/shared';
 
 const BASE = (process.env.UTMOS_URL ?? 'http://127.0.0.1:8787').replace(/\/$/, '');
+/** Checking the browser-only build: no server, no accounts; the workspace lives in IndexedDB. */
+const BROWSER_ONLY = process.env.UTMOS_BROWSER_ONLY === '1';
 const OUT = 'e2e/screenshots';
 const EMAIL = `acceptance-${Date.now()}@example.test`;
 const PASSWORD = 'acceptance-run-password';
@@ -84,6 +91,12 @@ async function openContext(browser: Browser, mobile: boolean): Promise<{ ctx: Br
 
 async function signIn(page: Page, register: boolean) {
   await page.goto(`${BASE}/`);
+  if (BROWSER_ONLY) {
+    // Each browser context has its own storage, so every context starts from the first-run screen.
+    await page.getByRole('button', { name: 'Start with the three demo concepts' }).click();
+    await page.getByRole('heading', { name: 'Today', level: 1 }).waitFor();
+    return;
+  }
   await page.getByRole('group', { name: 'Account' }).getByRole('button', { name: register ? 'Create account' : 'Sign in' }).click();
   await page.getByLabel('Email').fill(EMAIL);
   await page.getByLabel('Password').fill(PASSWORD);
@@ -103,14 +116,56 @@ async function apiPost(page: Page, path: string, data: unknown) {
 }
 
 async function workspace(page: Page): Promise<Workspace> {
+  if (BROWSER_ONLY) {
+    const ws = await page.evaluate(
+      () =>
+        new Promise<unknown>((resolve, reject) => {
+          const open = indexedDB.open('utmos');
+          open.onerror = () => reject(open.error);
+          open.onsuccess = () => {
+            const get = open.result.transaction('workspace', 'readonly').objectStore('workspace').get('current');
+            get.onerror = () => reject(get.error);
+            get.onsuccess = () => {
+              open.result.close();
+              resolve(get.result);
+            };
+          };
+        }),
+    );
+    expect(ws, 'no workspace stored in this browser');
+    return ws as Workspace;
+  }
   const r = await page.request.get(`${BASE}/api/workspace`);
   expect(r.ok(), `GET /workspace → ${r.status()}`);
   return ((await r.json()) as { workspace: Workspace }).workspace;
 }
 
+/** Poll the stored workspace until a condition holds (the UI saves asynchronously). */
+async function waitForWorkspace(page: Page, cond: (ws: Workspace) => boolean, what: string) {
+  const until = Date.now() + 10_000;
+  while (Date.now() < until) {
+    if (cond(await workspace(page))) return;
+    await page.waitForTimeout(100);
+  }
+  throw new Error(`timed out waiting for ${what}`);
+}
+
+/** Download the JSON export through the Settings screen. */
+async function exportThroughUi(page: Page, file: string): Promise<Workspace> {
+  const [download] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Export JSON' }).click()]);
+  await download.saveAs(file);
+  return JSON.parse(readFileSync(file, 'utf8')) as Workspace;
+}
+
 /** Fresh demo workspace, then reload so the client state matches. */
 async function resetToDemo(page: Page) {
-  await apiPost(page, '/reset', { withDemo: true });
+  if (BROWSER_ONLY) {
+    // No API to call from outside: use Settings, as a learner would.
+    await page.goto(`${BASE}/settings`);
+    await page.getByRole('button', { name: 'Reset to the demo' }).click();
+    await page.getByRole('button', { name: 'Erase and load the demo' }).click();
+    await page.getByText('Demo workspace loaded').waitFor();
+  } else await apiPost(page, '/reset', { withDemo: true });
   await page.goto(`${BASE}/`);
   await page.getByRole('heading', { name: 'Today', level: 1 }).waitFor();
 }
@@ -184,7 +239,7 @@ const desk = await openContext(browser, false);
 current = desk.page;
 const page = desk.page;
 await signIn(page, true);
-console.log(`UTMOS acceptance run against ${BASE}\n`);
+console.log(`UTMOS acceptance run against ${BASE}${BROWSER_ONLY ? ' (browser-only build)' : ''}\n`);
 
 await criterion(1, 'Pasting a TCP-handshake decomposition builds a map with essential/optional nodes and prerequisite edges', async (note) => {
   await page.goto(`${BASE}/concepts/new`);
@@ -331,7 +386,7 @@ await criterion(5, 'Moving the clock +10 days shows a recovery plan with a cappe
   await resetToDemo(page);
   await page.goto(`${BASE}/settings`);
   await page.getByLabel(/Daily time budget/).fill('15');
-  await page.waitForFunction(async () => (await (await fetch('/api/workspace')).json()).workspace.settings.dailyBudgetMin === 15);
+  await waitForWorkspace(page, (w) => w.settings.dailyBudgetMin === 15, 'the budget to save');
   await page.getByRole('button', { name: '+10 days' }).click();
   await page.getByText('Offset: +10 days').waitFor();
   await page.goto(`${BASE}/`);
@@ -410,16 +465,14 @@ await criterion(7, 'A failed 30-day delayed check lowers the effective level and
 await criterion(8, 'Export, reset, then import restores the workspace exactly', async (note) => {
   await resetToDemo(page);
   await page.goto(`${BASE}/settings`);
-  const [download] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Export JSON' }).click()]);
   const file = `${OUT}/export.json`;
-  await download.saveAs(file);
-  const original = JSON.parse(readFileSync(file, 'utf8')) as Workspace;
+  const original = await exportThroughUi(page, file);
   await page.getByRole('button', { name: 'Reset to empty' }).click();
   await page.getByRole('button', { name: 'Erase and start empty' }).click();
-  await page.waitForFunction(async () => (await (await fetch('/api/workspace')).json()).workspace.concepts.length === 0);
+  await waitForWorkspace(page, (w) => w.concepts.length === 0, 'the reset to finish');
   await page.locator('input[type=file][aria-label="Workspace JSON file"]').setInputFiles(file);
   await page.getByText('Workspace imported').waitFor();
-  const again = (await (await page.request.get(`${BASE}/api/export`)).json()) as Workspace;
+  const again = await exportThroughUi(page, `${OUT}/export-again.json`);
   const strip = (w: Workspace) => ({ ...w, exportedAt: '' });
   deepStrictEqual(strip(again), strip(original));
   note(`round trip identical: ${original.concepts.length} concepts, ${original.cards.length} cards, ${original.reviewLogs.length} review logs, ${original.evidence.length} evidence`);

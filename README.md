@@ -10,6 +10,16 @@ The rules it is built on:
 - A recovery plan instead of a guilt-inducing backlog.
 - Honest science: every technique carries an evidence label, and every non-seed citation is marked "citation to verify".
 
+## Open it in your browser
+
+**https://vsreeni29-commits.github.io/UTMOS/**
+
+This is the browser-only version, published by GitHub Pages from `main`. Nothing to install and no account: your notebook is saved in that browser on that device. Use Export in Settings to keep a copy or to move it to another browser. Two server features are not in it:
+- "Run here" for prompts (copy and paste works)
+- the automation webhook
+
+To get those, accounts, or one notebook shared across devices, run the server version below.
+
 ## Run it
 
 ```bash
@@ -36,7 +46,20 @@ Development, with Vite proxying `/api`: `npm run dev`. Create an account with "S
 | `UTMOS_AI_RUNS_PER_HOUR`, `UTMOS_LOGIN_LIMIT` | Per-user AI run limit and the sign-in attempt limit per 15 minutes. |
 | `UTMOS_TRUST_PROXY`, `UTMOS_ALLOWED_ORIGINS`, `UTMOS_INSECURE_COOKIE` | For deployment behind a proxy; the last is for plain-HTTP local testing only. |
 
-Checks: `npm run typecheck`, `npm test` (engine, seed and API tests), and `npm run e2e`. The e2e run drives the built app in Chromium through all 11 acceptance criteria. It needs a running server and Playwright with Chromium.
+### Browser-only build
+
+`npm run build:pages` builds the GitHub Pages version into `web/dist-pages`. It runs the server's own route modules (`server/src/routes`) inside the browser, so every rule, validation and error message matches the server. Only five modules are swapped, by `web/vite.config.ts`, for the stand-ins in `web/src/local`:
+- storage: one IndexedDB record instead of PostgreSQL, guarded by a Web Lock so open tabs don't overwrite each other
+- accounts
+- the AI runner
+- Express
+- `node:crypto`
+
+`npm run serve:pages` serves the build the way Pages does, at http://127.0.0.1:4173/UTMOS/.
+
+`.github/workflows/pages.yml` runs the tests, builds and publishes on every push to `main`. It needs one setting, made once: repository Settings → Pages → Source: **GitHub Actions**.
+
+Checks: `npm run typecheck`, `npm test` (engine, seed and API tests), and `npm run e2e`. The e2e run drives the built app in Chromium through all 11 acceptance criteria. It needs a running server and Playwright with Chromium. To check the browser-only build instead: `npm run build:pages && npm run serve:pages`, then `UTMOS_BROWSER_ONLY=1 UTMOS_URL=http://127.0.0.1:4173/UTMOS npm run e2e`.
 
 ## Architecture
 

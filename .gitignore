@@ -7,3 +7,4 @@ coverage/
 e2e/screenshots/
 web/dist/
 server/dist/
+web/dist-pages/
