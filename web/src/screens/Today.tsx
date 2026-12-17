@@ -40,7 +40,6 @@ export function TodayScreen() {
   const acceptRecovery = () => recovery.run(() => act(api.post('/recovery/accept'), 'Re-entry plan accepted. The backlog is spread out.'));
 
   const rec = plan.recovery;
-  const backlog = rec.schedule.reduce((a, b) => a + b.load, 0);
 
   return (
     <div className="page stack-lg">
@@ -96,9 +95,6 @@ export function TodayScreen() {
               </div>
             )}
           </div>
-          <p className="small muted">
-            {backlog} overdue card{backlog === 1 ? '' : 's'} in total. Nothing is lost; the most important cards closest to being forgotten come first.
-          </p>
           <div className="row">
             <button type="button" className="btn primary" onClick={acceptRecovery} disabled={recovery.pending}>
               Accept re-entry plan

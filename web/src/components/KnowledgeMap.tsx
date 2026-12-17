@@ -105,6 +105,7 @@ export function KnowledgeMap({ map, onExpand, expanding }: { map: KMap; onExpand
             return (
               <path
                 key={i}
+                data-edge={e.type}
                 d={d}
                 fill="none"
                 stroke="var(--ink-2)"

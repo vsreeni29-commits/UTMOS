@@ -154,17 +154,27 @@ function focusActivity(ws: WorkspaceView, now: Date, focus: Concept | null, mode
   void due;
 }
 
+/**
+ * Today's review queue as every screen should count it: daily limits apply, minus what was
+ * already reviewed today, and after a break the recovery cap replaces the normal limit.
+ */
+export function todaysQueue(ws: WorkspaceView, now: Date, recovery = computeRecovery(ws, now)): Card[] {
+  const s = ws.settings;
+  const tz = s.timezone || 'UTC';
+  const reviewedToday = ws.reviewLogs.filter((l) => dayKey(l.reviewedAt, tz) === dayKey(now, tz)).length;
+  return buildQueue(ws.cards, now, {
+    timezone: tz,
+    maxReviews: recovery.active ? recovery.dailyCap : s.maxReviewsPerDay,
+    maxNew: s.newCardsPerDay,
+    reviewedTodayCount: reviewedToday,
+  });
+}
+
 export function generatePlan({ ws, now, budgetMin, mode }: PlanInput): Plan {
   const s = ws.settings;
   const tz = s.timezone || 'UTC';
   const recovery = computeRecovery(ws, now);
-  const reviewedToday = ws.reviewLogs.filter((l) => dayKey(l.reviewedAt, tz) === dayKey(now, tz));
-  const due = buildQueue(ws.cards, now, {
-    timezone: tz,
-    maxReviews: recovery.active ? recovery.dailyCap : s.maxReviewsPerDay,
-    maxNew: s.newCardsPerDay,
-    reviewedTodayCount: reviewedToday.length,
-  });
+  const due = todaysQueue(ws, now, recovery);
   const focus = pickFocusConcept(ws, now);
   const steps: PlanStep[] = [];
   const reviewStep = (capMin: number): PlanStep | null => {

@@ -134,7 +134,11 @@ export function EvidenceTimeline({ evidence, showConcept = false, limit = 40 }: 
           <li key={e.id} className={e.aiAssisted ? 'hatched' : ''} style={{ padding: '8px 0 8px 14px', position: 'relative' }}>
             <div className="row between">
               <span className="row" style={{ gap: 8 }}>
-                <LevelBadge level={e.level} title={`Toward level ${e.level}`} />
+                {e.type === 'retention' && e.checksLevel != null ? (
+                  <LevelBadge level={e.checksLevel} title={`Re-checks level ${e.checksLevel}`} />
+                ) : (
+                  <LevelBadge level={e.level} title={`Toward level ${e.level}`} />
+                )}
                 <strong className="small">
                   {TYPE_NAME[e.type]}
                   {showConcept && (

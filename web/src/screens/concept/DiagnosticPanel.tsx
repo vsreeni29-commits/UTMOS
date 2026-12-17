@@ -24,8 +24,30 @@ export function DiagnosticPanel({ concept }: { concept: Concept }) {
             Score {pct(result.score)} · starting depth <strong>{result.depth}</strong> · start at stage{' '}
             <span className="mono">{String(result.startStage).padStart(2, '0')}</span> ({stageDef(result.startStage).name}).
           </p>
-          {result.weakPrereqs.length > 0 && <p className="small">Weak prerequisites: {result.weakPrereqs.join(', ')}.</p>}
-          {result.misconceptionsHit.length > 0 && <p className="small">Misconceptions to address: {result.misconceptionsHit.join('; ')}.</p>}
+          {result.weakPrereqs.length > 0 && (
+            <div className="small">
+              Weak prerequisites to shore up first:
+              <ul className="bullets">
+                {result.weakPrereqs.map((w) => (
+                  <li key={w}>
+                    <InlineCode text={w} />
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
+          {result.misconceptionsHit.length > 0 && (
+            <div className="small">
+              Misconceptions to address:
+              <ul className="bullets">
+                {result.misconceptionsHit.map((m) => (
+                  <li key={m}>
+                    <InlineCode text={m} />
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
         </div>
         <div>
           <button type="button" className="btn quiet small" onClick={() => { setAnswers({}); setRetake(true); }}>

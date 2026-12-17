@@ -525,7 +525,7 @@ export function AssessmentPanel({ concept }: { concept: Concept }) {
 
 /** A delayed retention check: answer closed-book, then record honestly whether it held. */
 export function DelayedCheckForm({ task }: { task: Task }) {
-  const { act } = useStore();
+  const { act, toast } = useStore();
   const [answer, setAnswer] = useState('');
   const [score, setScore] = useState(80);
   const [passed, setPassed] = useState<boolean | null>(null);
@@ -567,7 +567,13 @@ export function DelayedCheckForm({ task }: { task: Task }) {
               disabled={passed === null || a.pending}
               onClick={() =>
                 a.run(async () => {
-                  const r = await act(api.post<{ passed: boolean; effectiveLevel: number; previousLevel: number }>(`/tasks/${task.id}/delayed-check`, { passed, score: score / 100 }), 'Delayed check recorded');
+                  const r = await act(api.post<{ passed: boolean; effectiveLevel: number; previousLevel: number }>(`/tasks/${task.id}/delayed-check`, { passed, score: score / 100 }));
+                  // The check closes, so this form leaves the page: say what happened in a toast as well.
+                  toast(
+                    r.passed
+                      ? `Delayed check held. Level ${r.effectiveLevel} confirmed.`
+                      : `Delayed check did not hold. Effective level ${r.previousLevel} → ${r.effectiveLevel}; a remediation task was added.`,
+                  );
                   setResult(r);
                 })
               }

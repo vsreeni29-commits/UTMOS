@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { NavLink, useLocation } from 'react-router-dom';
-import { buildQueue, dueTasks } from '@utmos/shared';
+import { dueTasks, todaysQueue } from '@utmos/shared';
 import { api } from '../api';
 import { useStore } from '../store';
 import { Icon } from './ui';
@@ -19,10 +19,8 @@ export function Layout({ email, children }: { email: string; children: ReactNode
   useEffect(() => setOpen(false), [loc.pathname, loc.search]);
 
   const tz = ws.settings.timezone || 'UTC';
-  const due = useMemo(
-    () => buildQueue(ws.cards, now, { timezone: tz, maxReviews: 100_000, maxNew: ws.settings.newCardsPerDay }).length,
-    [ws.cards, now, tz, ws.settings.newCardsPerDay],
-  );
+  // Same count the Today plan and the Review queue use (daily limits, recovery cap after a break).
+  const due = useMemo(() => todaysQueue(ws, now).length, [ws, now]);
   const tasks = useMemo(() => dueTasks(ws.tasks, now, tz).length, [ws.tasks, now, tz]);
   const active = ws.concepts.filter((c) => c.status === 'active').length;
 

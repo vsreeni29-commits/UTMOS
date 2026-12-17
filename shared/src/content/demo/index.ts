@@ -63,19 +63,29 @@ interface Built {
   sessions: Session[];
 }
 
-function simulateReviews(card: Card, start: Date, now: Date, lagDays: number, seed: number, out: ReviewLog[]): Card {
+/**
+ * Replays a plausible review history. With `leaveDue`, the most recent review is left undone, so the
+ * card is genuinely overdue today (its history stays consistent: it was due and not yet reviewed).
+ */
+function simulateReviews(card: Card, start: Date, now: Date, lagDays: number, seed: number, out: ReviewLog[], leaveDue = false): Card {
   let c = card;
+  let prev = card;
   let at = start;
   let i = 0;
   const opts = { targetRetention: 0.9, scheduler: 'fsrs' as const, timezone: 'UTC' };
   while (at.getTime() <= now.getTime() - lagDays * DAY_MS && i < 12) {
     const rating = RATING_PATTERN[(seed + i) % RATING_PATTERN.length];
     const r = reviewCard(c, rating, at, opts);
+    prev = c;
     c = r.card;
     out.push(r.log);
     i++;
     // relearning cards are reviewed again the next day in this simulation
     at = rating === 1 ? new Date(at.getTime() + DAY_MS) : new Date(c.fsrs.due);
+  }
+  if (leaveDue && i >= 2) {
+    out.pop();
+    return prev;
   }
   return c;
 }
@@ -266,7 +276,7 @@ export function buildDemoWorkspace(now: Date): Built {
       let k = createCard({ conceptId: c.id, type: card.type, front: card.front, back: card.back, importance: card.importance }, created);
       if (i < spec.progress.reviewedCards) {
         const start = new Date(created.getTime() + (2 + (i % 6)) * DAY_MS);
-        k = simulateReviews(k, start, now, i % 3, i, built.reviewLogs);
+        k = simulateReviews(k, start, now, i % 3, i, built.reviewLogs, i % 3 === 0);
       }
       built.cards.push(k);
     });
