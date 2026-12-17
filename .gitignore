@@ -1,0 +1,9 @@
+node_modules/
+dist/
+.data/
+.env
+*.log
+coverage/
+e2e/screenshots/
+web/dist/
+server/dist/
