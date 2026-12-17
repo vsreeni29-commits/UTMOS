@@ -5,6 +5,8 @@ import { ApiError, api } from './api';
 import { Layout } from './components/Layout';
 import { WorkspaceProvider, type AiStatus } from './store';
 import { AuthScreen } from './screens/Auth';
+import { LocalStartScreen } from './screens/LocalStart';
+import { BROWSER_ONLY } from './mode';
 import { TodayScreen } from './screens/Today';
 import { ReviewScreen } from './screens/Review';
 import { ConceptsScreen } from './screens/Concepts';
@@ -49,12 +51,12 @@ export function App() {
         <p className="muted">Opening your notebook…</p>
       </div>
     );
-  if (boot.state === 'anon') return <AuthScreen onDone={load} />;
+  if (boot.state === 'anon') return BROWSER_ONLY ? <LocalStartScreen onDone={load} /> : <AuthScreen onDone={load} />;
   if (boot.state === 'error')
     return (
       <div className="auth-wrap">
         <div className="auth stack">
-          <h1>UTMOS can’t reach its server</h1>
+          <h1>{BROWSER_ONLY ? 'UTMOS can’t open its storage in this browser' : 'UTMOS can’t reach its server'}</h1>
           <p className="muted">{boot.message}</p>
           <button type="button" className="btn primary" onClick={load}>
             Try again

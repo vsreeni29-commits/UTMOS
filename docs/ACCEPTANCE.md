@@ -53,6 +53,19 @@ PASS  #11 no sideways scrolling; budget, session start, reveal and rating, stage
 Unit + API: 40/40 passed.
 ```
 
+### Browser-only build (GitHub Pages)
+
+The same suite, run with `UTMOS_BROWSER_ONLY=1` against `web/dist-pages` served at `/UTMOS/` the way Pages serves it. It starts from the first-run screen instead of signing in, resets through Settings, and reads the workspace from IndexedDB:
+
+```
+11/11 acceptance criteria passed (browser-only build).
+```
+
+The same numbers as the server run for every criterion. Also checked by hand:
+- the Anki, calendar, Obsidian zip, JSON and per-concept Markdown downloads
+- reloading a deep link keeps the notebook
+- starting empty works
+
 ## Not covered by automated checks
 
 - **"Run here" against a live model.** It needs a server credential. The API test covers the AI-free stage lock and output validation, but not a real call.

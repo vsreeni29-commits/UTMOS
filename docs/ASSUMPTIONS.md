@@ -6,7 +6,7 @@ This file lists every assumption made while building UTMOS v1 and every claim ma
 
 1. **One learner per account.** There is no sharing, team or mentor role. Isolation between accounts is covered by a test.
 2. **Simulated clock.** It is a per-user setting (Settings → Simulated clock). While the offset is non-zero, new records are dated at the simulated time. The clock exists to demonstrate decay and recovery, not for real use.
-3. **Mode B, not Mode A.** UTMOS runs as a full-stack app (PostgreSQL, or PGlite when no database is configured). It has no offline/localStorage mode. JSON export and import give the same portability.
+3. **Mode B first.** UTMOS runs as a full-stack app (PostgreSQL, or PGlite when no database is configured). A browser-only build for GitHub Pages (item 8) keeps the workspace in the browser instead. JSON export and import move a workspace between the two.
 4. **AI is optional.** Without a server-side credential and `UTMOS_AI_MODEL`, every AI step works by copy and paste. No model ID is hard-coded; the operator chooses one.
 5. **AI strictness:**
    - **Strict** (the default) locks AI at Stage 8 (independent implementation) and Stage 11 (assessment).
@@ -16,6 +16,10 @@ This file lists every assumption made while building UTMOS v1 and every claim ma
    - In every mode, AI-assisted work is recorded and never counts toward Level 4+.
 6. **The webhook creates journal entries only.** It never creates evidence, so automation cannot raise a level.
 7. **"Run here" refuses locked stages on the server.** The browser's lock is not the only safeguard.
+8. **The browser-only version (GitHub Pages) trades sync for zero setup.**
+   - One notebook per browser profile, stored in IndexedDB. Clearing site data erases it; JSON export is the backup.
+   - No accounts, "Run here" or webhook.
+   - It runs the same route code as the server, so the rules are identical, and the acceptance suite passes against both builds.
 
 ## Thresholds (all adjustable in code)
 
